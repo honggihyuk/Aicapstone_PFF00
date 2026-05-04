@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Bash(docker info *)",
+      "Bash(java -version)",
+      "Bash(mvn -version)",
+      "Bash(npm --version)",
+      "Bash(\"/c/Program Files/Docker/Docker/Docker Desktop.exe\")",
+      "Bash(disown)",
+      "Bash([ -f \"C:\\\\\\\\Users\\\\\\\\82104\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\claude\\\\\\\\C--AI-Capstone-AiCapstoneV2\\\\\\\\c5d0141a-d7b2-4007-8a1a-57fb7f892b5c\\\\\\\\tasks\\\\\\\\bi3qoxnlq.output\" ])",
+      "Bash(tail -F -n 0 \"C:\\\\\\\\Users\\\\\\\\82104\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\claude\\\\\\\\C--AI-Capstone-AiCapstoneV2\\\\\\\\c5d0141a-d7b2-4007-8a1a-57fb7f892b5c\\\\\\\\tasks\\\\\\\\bi3qoxnlq.output\")",
+      "Bash(tail *)",
+      "Bash(curl -s -o /dev/null -w \"frontend: %{http_code}\\\\n\" http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"backend root: %{http_code}\\\\n\" http://localhost:8080/)",
+      "Bash(curl -s -o /dev/null -w \"backend actuator: %{http_code}\\\\n\" http://localhost:8080/actuator/health)"
+    ]
+  }
+}

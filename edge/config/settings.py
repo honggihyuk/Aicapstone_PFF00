@@ -114,6 +114,13 @@ class Settings(BaseSettings):
     # 하위 호환·문서용: 과거 "허용 오차 초과 시 FAIL" 모드에서 사용. 파이프라인은 MAX_DESKEW_* 기준.
     MAX_ANGLE_ERROR_DEG: float = Field(default=3.0)
 
+    # ── 피듀셜 위치 정밀도 / 허용오차 ────────────────────────────────────────
+    # 정합 후 피듀셜 중심이 기준 좌표(ALIGN_REF_FIDUCIAL*)에서 이 거리(px) 이내여야 함.
+    # 초과 시 경고 로깅 (FAIL 처리는 별도 정책). 정밀 기계는 0.5~1.0px 권장.
+    FIDUCIAL_POSITION_TOLERANCE_PX: float = Field(default=1.0, ge=0.0)
+    # 위치 좌표를 로그·페이로드에 표시할 때 자릿수 (sub-pixel 정밀도).
+    FIDUCIAL_POSITION_DECIMALS: int = Field(default=3, ge=0, le=6)
+
     @field_validator("YOLO_FIDUCIAL_CONFIDENCE_THRESHOLD", "YOLO_DEFECT_CONFIDENCE_THRESHOLD", mode="before")
     @classmethod
     def _empty_conf_to_none(cls, v: object) -> object:

@@ -553,13 +553,13 @@ export default function DefectViewer({ inspectionId, onClose }: DefectViewerProp
               {log.fiducial1X != null && log.fiducial1Y != null && (
                 <MetaCoordRow
                   label="F1 중심 (px)"
-                  value={`(${log.fiducial1X}, ${log.fiducial1Y})`}
+                  value={`(${log.fiducial1X.toFixed(3)}, ${log.fiducial1Y.toFixed(3)})`}
                 />
               )}
               {log.fiducial2X != null && log.fiducial2Y != null && (
                 <MetaCoordRow
                   label="F2 중심 (px)"
-                  value={`(${log.fiducial2X}, ${log.fiducial2Y})`}
+                  value={`(${log.fiducial2X.toFixed(3)}, ${log.fiducial2Y.toFixed(3)})`}
                 />
               )}
               {f12DistancePx != null && (

@@ -25,6 +25,7 @@ import asyncio
 from collections import Counter
 import json
 import logging
+import math
 import sys
 import time
 from contextlib import asynccontextmanager
@@ -386,9 +387,11 @@ def _run_production_vision_pipeline(
 
         f1x = f1y = f2x = f2y = None
         if alignment.fiducial1:
-            f1x, f1y = alignment.fiducial1.center_x, alignment.fiducial1.center_y
+            f1x = alignment.fiducial1.center_xf_or_bbox()
+            f1y = alignment.fiducial1.center_yf_or_bbox()
         if alignment.fiducial2:
-            f2x, f2y = alignment.fiducial2.center_x, alignment.fiducial2.center_y
+            f2x = alignment.fiducial2.center_xf_or_bbox()
+            f2y = alignment.fiducial2.center_yf_or_bbox()
 
         if not alignment.is_aligned:
             logger.warning("[파이프라인] 피듀셜/기울기 조건 불충족 → FAIL, Stage 2 건너뜀")
@@ -431,6 +434,26 @@ def _run_production_vision_pipeline(
         )
         frame = aligned_frame
 
+        # 정합 후 피듀셜 위치 잔차(residual) 검사 — sub-pixel
+        if alignment.fiducial1 and alignment.fiducial2:
+            res1_dx = alignment.fiducial1.center_xf_or_bbox() - settings.ALIGN_REF_FIDUCIAL1_X
+            res1_dy = alignment.fiducial1.center_yf_or_bbox() - settings.ALIGN_REF_FIDUCIAL1_Y
+            res2_dx = alignment.fiducial2.center_xf_or_bbox() - settings.ALIGN_REF_FIDUCIAL2_X
+            res2_dy = alignment.fiducial2.center_yf_or_bbox() - settings.ALIGN_REF_FIDUCIAL2_Y
+            res1 = math.hypot(res1_dx, res1_dy)
+            res2 = math.hypot(res2_dx, res2_dy)
+            tol = settings.FIDUCIAL_POSITION_TOLERANCE_PX
+            dec = settings.FIDUCIAL_POSITION_DECIMALS
+            logger.info(
+                "[정렬] 정합 잔차: F1=%.*fpx, F2=%.*fpx, 허용=%.*fpx",
+                dec, res1, dec, res2, dec, tol,
+            )
+            if res1 > tol or res2 > tol:
+                logger.warning(
+                    "[정렬] 위치 허용오차 초과: F1=%.*fpx, F2=%.*fpx > %.*fpx",
+                    dec, res1, dec, res2, dec, tol,
+                )
+
         orig_p = Path(image_path)
         aligned_path = str(orig_p.parent / f"{orig_p.stem}_aligned{orig_p.suffix}")
         cv2.imwrite(aligned_path, frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -438,9 +461,11 @@ def _run_production_vision_pipeline(
 
         if stage2_mode == "aligned":
             if alignment.fiducial1:
-                f1x, f1y = alignment.fiducial1.center_x, alignment.fiducial1.center_y
+                f1x = alignment.fiducial1.center_xf_or_bbox()
+                f1y = alignment.fiducial1.center_yf_or_bbox()
             if alignment.fiducial2:
-                f2x, f2y = alignment.fiducial2.center_x, alignment.fiducial2.center_y
+                f2x = alignment.fiducial2.center_xf_or_bbox()
+                f2y = alignment.fiducial2.center_yf_or_bbox()
         else:
             f1x, f1y = pre_align_f1x, pre_align_f1y
             f2x, f2y = pre_align_f2x, pre_align_f2y

@@ -182,6 +182,7 @@ class YoloDetector:
 
                 # YOLO xywh → 좌상단 기준 정수 좌표로 변환
                 # box.xywh: [center_x, center_y, width, height] (float)
+                # bbox는 표시·DB용 int로 유지하되, sub-pixel 원본은 별도 필드로 보존한다.
                 xywh = box.xywh[0].tolist()
                 cx, cy, bw, bh = xywh
                 x = int(cx - bw / 2)
@@ -196,6 +197,8 @@ class YoloDetector:
                         width=max(1, int(bw)),
                         height=max(1, int(bh)),
                     ),
+                    center_xf=float(cx),
+                    center_yf=float(cy),
                 )
                 detections.append(detection)
 

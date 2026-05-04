@@ -14,7 +14,20 @@
       "Bash(tail *)",
       "Bash(curl -s -o /dev/null -w \"frontend: %{http_code}\\\\n\" http://localhost:5173/)",
       "Bash(curl -s -o /dev/null -w \"backend root: %{http_code}\\\\n\" http://localhost:8080/)",
-      "Bash(curl -s -o /dev/null -w \"backend actuator: %{http_code}\\\\n\" http://localhost:8080/actuator/health)"
+      "Bash(curl -s -o /dev/null -w \"backend actuator: %{http_code}\\\\n\" http://localhost:8080/actuator/health)",
+      "Bash(Get-ChildItem -Path \"C:\\\\GitHub_Test_A\\\\GitHub\\\\Aicapstone_PFF00\" -Directory)",
+      "Bash(Select-Object Name)",
+      "Bash(python -m py_compile \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/models/schemas.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/yolo_detector.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/alignment.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/config/settings.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/main.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_position.py\")",
+      "Bash(pip install *)",
+      "Bash(python -m py_compile \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/models/schemas.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/main.py\")",
+      "Bash(mvn -v)",
+      "Bash(javac -version)",
+      "Read(//c/Program Files/Java//**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Read(//c/Program Files/**)",
+      "PowerShell(Write-Output \"JAVA_HOME=$env:JAVA_HOME\"; Write-Output \\(\"JavaDirExists=\" + \\(Test-Path 'C:\\\\Program Files\\\\Java'\\)\\))",
+      "Bash(cmd.exe *)",
+      "Bash(python -m py_compile \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/models/schemas.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/yolo_detector.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/alignment.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/config/settings.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/main.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_position.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_models.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/api/sender.py\")"
     ]
   }
 }

@@ -53,13 +53,14 @@ def compute_alignment(
     # confidence 내림차순 정렬 후 상위 2개 추출
     top2 = sorted(fiducials, key=lambda d: d.confidence, reverse=True)[:2]
 
-    # X 좌표 기준으로 마크1(왼쪽), 마크2(오른쪽) 구분
-    mark_a, mark_b = sorted(top2, key=lambda d: d.center_x)
+    # X 좌표 기준으로 마크1(왼쪽), 마크2(오른쪽) 구분 — sub-pixel 사용
+    mark_a, mark_b = sorted(top2, key=lambda d: d.center_xf_or_bbox())
 
-    # ── 오차 각도 계산 ────────────────────────────────────────────────────────
-    # 두 마크 중심점을 연결하는 벡터 (dx, dy)
-    dx = mark_b.center_x - mark_a.center_x
-    dy = mark_b.center_y - mark_a.center_y
+    # ── 오차 각도 계산 (sub-pixel 정밀도) ────────────────────────────────────
+    ax, ay = mark_a.center_xf_or_bbox(), mark_a.center_yf_or_bbox()
+    bx, by = mark_b.center_xf_or_bbox(), mark_b.center_yf_or_bbox()
+    dx = bx - ax
+    dy = by - ay
 
     # arctan2로 수평 기준 각도 계산 (라디안 → 도)
     # 이미지 좌표계는 Y축이 아래 방향이므로 -dy를 사용
@@ -67,22 +68,20 @@ def compute_alignment(
     angle_deg = abs(math.degrees(angle_rad))
 
     logger.info(
-        "[정렬] 마크1=(%d,%d), 마크2=(%d,%d), |기울기|=%.2f°, 보정가능한도=%.1f°",
-        mark_a.center_x, mark_a.center_y,
-        mark_b.center_x, mark_b.center_y,
-        angle_deg, max_deskew_deg,
+        "[정렬] 마크1=(%.3f,%.3f), 마크2=(%.3f,%.3f), |기울기|=%.6f°, 보정가능한도=%.3f°",
+        ax, ay, bx, by, angle_deg, max_deskew_deg,
     )
 
     is_aligned = angle_deg <= max_deskew_deg
 
     if not is_aligned:
-        logger.warning("[정렬] 기울기 한도 초과 → FAIL (%.2f° > %.1f°)", angle_deg, max_deskew_deg)
+        logger.warning("[정렬] 기울기 한도 초과 → FAIL (%.6f° > %.3f°)", angle_deg, max_deskew_deg)
 
     return AlignmentResult(
         is_aligned=is_aligned,
         fiducial1=mark_a,
         fiducial2=mark_b,
-        angle_error_deg=round(angle_deg, 3),
+        angle_error_deg=round(angle_deg, 6),
     )
 
 
@@ -133,8 +132,8 @@ def deskew_image_by_fiducial_angle(
 
     mark_a = alignment.fiducial1
     mark_b = alignment.fiducial2
-    dx = mark_b.center_x - mark_a.center_x
-    dy = mark_b.center_y - mark_a.center_y
+    dx = mark_b.center_xf_or_bbox() - mark_a.center_xf_or_bbox()
+    dy = mark_b.center_yf_or_bbox() - mark_a.center_yf_or_bbox()
     angle_rad = math.atan2(-dy, dx)
     angle_deg = math.degrees(angle_rad)
 
@@ -166,10 +165,22 @@ def deskew_image_by_fiducial_angle(
     b1 = _clip_bbox_to_image(_bbox_after_affine(mark_a.bbox, m23), new_w, new_h)
     b2 = _clip_bbox_to_image(_bbox_after_affine(mark_b.bbox, m23), new_w, new_h)
 
-    new_a = DetectionItem(defect_type=mark_a.defect_type, confidence=mark_a.confidence, bbox=b1)
-    new_b = DetectionItem(defect_type=mark_b.defect_type, confidence=mark_b.confidence, bbox=b2)
+    # 회전 후 sub-pixel 중심을 affine 변환으로 갱신
+    a_src = np.array([mark_a.center_xf_or_bbox(), mark_a.center_yf_or_bbox(), 1.0], dtype=np.float64)
+    b_src = np.array([mark_b.center_xf_or_bbox(), mark_b.center_yf_or_bbox(), 1.0], dtype=np.float64)
+    a_dst = m23 @ a_src
+    b_dst = m23 @ b_src
 
-    logger.info("[정렬] 회전 보정 적용: %.2f° → 캔버스 %dx%d", angle_deg, new_w, new_h)
+    new_a = DetectionItem(
+        defect_type=mark_a.defect_type, confidence=mark_a.confidence, bbox=b1,
+        center_xf=float(a_dst[0]), center_yf=float(a_dst[1]),
+    )
+    new_b = DetectionItem(
+        defect_type=mark_b.defect_type, confidence=mark_b.confidence, bbox=b2,
+        center_xf=float(b_dst[0]), center_yf=float(b_dst[1]),
+    )
+
+    logger.info("[정렬] 회전 보정 적용: %.4f° → 캔버스 %dx%d", angle_deg, new_w, new_h)
 
     return rotated, AlignmentResult(
         is_aligned=True,
@@ -203,8 +214,14 @@ def align_image_to_reference_by_fiducials(
     if alignment.fiducial1 is None or alignment.fiducial2 is None:
         raise ValueError("정합을 위해 fiducial1/2가 필요합니다.")
 
-    src1 = np.array([alignment.fiducial1.center_x, alignment.fiducial1.center_y], dtype=np.float64)
-    src2 = np.array([alignment.fiducial2.center_x, alignment.fiducial2.center_y], dtype=np.float64)
+    src1 = np.array(
+        [alignment.fiducial1.center_xf_or_bbox(), alignment.fiducial1.center_yf_or_bbox()],
+        dtype=np.float64,
+    )
+    src2 = np.array(
+        [alignment.fiducial2.center_xf_or_bbox(), alignment.fiducial2.center_yf_or_bbox()],
+        dtype=np.float64,
+    )
     dst1 = np.array([float(ref_f1[0]), float(ref_f1[1])], dtype=np.float64)
     dst2 = np.array([float(ref_f2[0]), float(ref_f2[1])], dtype=np.float64)
 
@@ -234,15 +251,25 @@ def align_image_to_reference_by_fiducials(
     b1 = _clip_bbox_to_image(_bbox_after_affine(alignment.fiducial1.bbox, m23), out_w, out_h)
     b2 = _clip_bbox_to_image(_bbox_after_affine(alignment.fiducial2.bbox, m23), out_w, out_h)
 
+    # 정합 후 sub-pixel 중심: src 중심을 affine 변환한 결과 (구성상 dst에 매우 근접)
+    src1_h = np.array([src1[0], src1[1], 1.0], dtype=np.float64)
+    src2_h = np.array([src2[0], src2[1], 1.0], dtype=np.float64)
+    dst1_xy = m23 @ src1_h
+    dst2_xy = m23 @ src2_h
+
     new_f1 = DetectionItem(
         defect_type=alignment.fiducial1.defect_type,
         confidence=alignment.fiducial1.confidence,
         bbox=b1,
+        center_xf=float(dst1_xy[0]),
+        center_yf=float(dst1_xy[1]),
     )
     new_f2 = DetectionItem(
         defect_type=alignment.fiducial2.defect_type,
         confidence=alignment.fiducial2.confidence,
         bbox=b2,
+        center_xf=float(dst2_xy[0]),
+        center_yf=float(dst2_xy[1]),
     )
 
     logger.info(

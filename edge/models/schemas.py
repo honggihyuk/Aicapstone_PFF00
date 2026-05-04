@@ -51,16 +51,32 @@ class DetectionItem(BaseModel):
     defect_type: str = Field(description="결함 또는 마크 종류")
     confidence: float = Field(ge=0.0, le=1.0, description="YOLO 신뢰도 (0~1)")
     bbox: BoundingBox = Field(description="바운딩 박스 좌표")
+    # YOLO 원본 출력의 sub-pixel 중심 좌표. 정밀 정렬 계산용.
+    # None이면 bbox에서 정수 중심을 파생해 사용 (하위 호환).
+    center_xf: Optional[float] = Field(default=None, description="YOLO sub-pixel 중심 X (px, float)")
+    center_yf: Optional[float] = Field(default=None, description="YOLO sub-pixel 중심 Y (px, float)")
 
     @property
     def center_x(self) -> int:
-        """바운딩 박스 중심 X 좌표 (정렬 계산에 사용)"""
+        """바운딩 박스 중심 X 좌표 (정수, 하위 호환). float 정밀도가 필요하면 center_xf_or_bbox()."""
         return self.bbox.x + self.bbox.width // 2
 
     @property
     def center_y(self) -> int:
-        """바운딩 박스 중심 Y 좌표 (정렬 계산에 사용)"""
+        """바운딩 박스 중심 Y 좌표 (정수, 하위 호환). float 정밀도가 필요하면 center_yf_or_bbox()."""
         return self.bbox.y + self.bbox.height // 2
+
+    def center_xf_or_bbox(self) -> float:
+        """sub-pixel 중심 X. YOLO 원본 float이 있으면 그 값, 없으면 bbox 기반 float."""
+        if self.center_xf is not None:
+            return float(self.center_xf)
+        return float(self.bbox.x) + float(self.bbox.width) / 2.0
+
+    def center_yf_or_bbox(self) -> float:
+        """sub-pixel 중심 Y. YOLO 원본 float이 있으면 그 값, 없으면 bbox 기반 float."""
+        if self.center_yf is not None:
+            return float(self.center_yf)
+        return float(self.bbox.y) + float(self.bbox.height) / 2.0
 
 
 # ── 정렬 검사 결과 ────────────────────────────────────────────────────────────
@@ -95,11 +111,11 @@ class InspectionPacket(BaseModel):
     # 최종 판정 결과
     result: InspectionResult
 
-    # 피듀셜 마크 좌표 (탐지 실패 시 None)
-    fiducial1_x: Optional[int] = Field(default=None, serialization_alias="fiducial1X")
-    fiducial1_y: Optional[int] = Field(default=None, serialization_alias="fiducial1Y")
-    fiducial2_x: Optional[int] = Field(default=None, serialization_alias="fiducial2X")
-    fiducial2_y: Optional[int] = Field(default=None, serialization_alias="fiducial2Y")
+    # 피듀셜 마크 좌표 (탐지 실패 시 None) — sub-pixel float
+    fiducial1_x: Optional[float] = Field(default=None, serialization_alias="fiducial1X")
+    fiducial1_y: Optional[float] = Field(default=None, serialization_alias="fiducial1Y")
+    fiducial2_x: Optional[float] = Field(default=None, serialization_alias="fiducial2X")
+    fiducial2_y: Optional[float] = Field(default=None, serialization_alias="fiducial2Y")
 
     # Stage1 YOLO 탐지 신뢰도 (0~1, 없으면 None)
     fiducial1_confidence: Optional[float] = Field(default=None, serialization_alias="fiducial1Confidence")

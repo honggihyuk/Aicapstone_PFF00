@@ -124,11 +124,11 @@ function FiducialMarker({
       >
         {cap}
       </text>
-      {/* 중심 좌표 (원본 픽셀) — 배경·큰 글자 */}
+      {/* 중심 좌표 (원본 픽셀, sub-pixel) — 배경·큰 글자 */}
       <rect
-        x={sx - 88}
+        x={sx - 110}
         y={sy + arm + 2}
-        width={176}
+        width={220}
         height={28}
         rx={6}
         fill="rgba(15,23,42,0.95)"
@@ -144,7 +144,7 @@ function FiducialMarker({
         textAnchor="middle"
         fontFamily="ui-monospace, monospace"
       >
-        {`(${Math.round(x)}, ${Math.round(y)}) px`}
+        {`(${x.toFixed(3)}, ${y.toFixed(3)}) px`}
       </text>
     </g>
   )

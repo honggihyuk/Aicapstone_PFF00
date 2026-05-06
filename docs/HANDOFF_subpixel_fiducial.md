@@ -133,3 +133,64 @@ ls backend/src/main/resources/db/V1__fiducial_columns_to_double.sql
 # 이 인계 문서 위치
 cat docs/HANDOFF_subpixel_fiducial.md
 ```
+
+---
+
+## 9. PFF02–PFF07 진행 로그 (2026-05-06, 브랜치 `edit_02`)
+
+§7 "다음 세션 후보 작업"이 모두 완료되었고, 부수 발견 1건도 함께 정리됨. 본 절은 PFF01 스냅샷(§1–§7)을 갱신하지 않고, 그 위에 누적된 변경만 기록한다.
+
+### 9.1 커밋 체인
+
+| Commit | Tag | 요지 |
+|---|---|---|
+| `2b59ffe` | PFF02 | `ALIGN_TOLERANCE_FAIL_ENABLED` 플래그 도입. True일 때 정합 잔차가 `FIDUCIAL_POSITION_TOLERANCE_PX` 초과 시 synthetic `ALIGN_TOLERANCE_EXCEEDED:F1=...,F2=...,tol=...` DefectPayload 추가 + `final_result=FAIL` (expected_counts 누락과 동일 패턴). DTO/Entity/DB 무변경. 기본 False(하위 호환). |
+| `0ac66bf` | PFF03 | `edge/.env.example`에 sub-pixel 관련 키 3개(`FIDUCIAL_POSITION_TOLERANCE_PX`, `FIDUCIAL_POSITION_DECIMALS`, `ALIGN_TOLERANCE_FAIL_ENABLED`) 누락 보강. |
+| `af80ef6` | PFF04 | `edge/tools/eval_fiducial_models.py`에 F1 score 컬럼 추가 (`2*P*R/(P+R)`, P+R=0 가드, 위치는 R 다음). `--decimals` CLI 인자(default 4) 도입 — 기존 하드코딩된 `round(.,4)`/`:.4f`를 모두 변수화. 정렬 키와 운영 detect_success 우선 정책은 surgical하게 유지. |
+| `f5e5b35` | PFF05 | `frontend/src/components/inspection/DefectViewer.tsx` SVG 안 피듀셜 좌표 텍스트를 `Math.round(x), Math.round(y)` → `x.toFixed(3), y.toFixed(3)` 로 통일 (테이블·메타패널과 정합). 배경 박스 폭 176→220px (텍스트 길이 수용). |
+| `d12c0d8` | PFF06 | `angle_error_deg` `Float`(32-bit) → `Double`(64-bit) 격상. Entity·RequestDto·ResponseDto 3파일 + `V2__angle_error_deg_to_double.sql` 신규. Edge Python(이미 64-bit) / Frontend(JS Number 64-bit) / 화면 `.toFixed(2)` 모두 변경 불필요. |
+| `f9cdc4d` | PFF07 | `DefectViewer.tsx` 필터 확장: `ALIGN_TOLERANCE_EXCEEDED:` 접두어도 `MISSING:`처럼 reason-only로 분류 → SVG `overlayDefects`에서 빠지고 "FAIL 원인" 패널로 이동. `isReasonOnly` 헬퍼로 정리. |
+
+### 9.2 신규 파일
+
+- `backend/src/main/resources/db/V2__angle_error_deg_to_double.sql` — `ALTER ... DOUBLE NULL`. 데이터 손실 없음(widening). DB가 fresh일 경우 `ddl-auto=update`가 처음부터 DOUBLE로 만들어주므로 적용 불필요.
+
+### 9.3 자료형 흐름 갱신 (§1 표 보강)
+
+| 레이어 | 컬럼 | 이전 | PFF06 이후 |
+|---|---|---|---|
+| Java DTO `InspectionRequestDto`/`InspectionResponseDto` | `angleErrorDeg` | `Float` | **`Double`** |
+| Java Entity `InspectionLog` | `angleErrorDeg` | `Float` | **`Double`** |
+| MySQL 컬럼 `angle_error_deg` | `FLOAT` | **`DOUBLE`** (V2 ALTER, 또는 fresh DB는 ddl-auto에서 자동 생성) |
+
+피듀셜 좌표 4컬럼(PFF01)·angle 1컬럼(PFF06) 모두 64-bit double로 통일.
+
+### 9.4 사용자 환경 검증 결과 (§4 갱신)
+
+| 항목 | 상태 |
+|---|---|
+| `cd backend && mvn compile` (PFF02 직후) | ✅ BUILD SUCCESS, 12 sources |
+| `cd backend && mvn clean compile` (PFF06 직후, full rebuild) | ✅ BUILD SUCCESS, 12 sources. Lombok이 Float→Double에 맞춰 getter/Builder 자동 갱신 |
+| Python `py_compile` (수정된 모든 파일) | ✅ 통과 |
+| DB 스키마 `inspection_log.fiducial1/2_x/y` | ✅ `DOUBLE` 확인 (fresh DB → ddl-auto가 PFF01 엔티티 기준으로 생성) |
+| DB V2 마이그레이션(`angle_error_deg`) | 🟡 fresh DB라면 자동 생성. 데이터가 있는 환경이면 적용 필요 |
+| TypeScript `npx tsc --noEmit` | ❌ 미실행 (frontend `node_modules` 부재) |
+| 런타임 스모크 테스트 (`ALIGN_TOLERANCE_FAIL_ENABLED=true` + PCB 살짝 틀기) | ❌ 보류 — PC에는 카메라/PCB 없어 더미 모드로 빠짐. 라즈베리파이에서 진행 필요 |
+| Eval 도구 `--decimals` 옵션 실행 검증 | ❌ 미실행 |
+
+### 9.5 스모크 테스트 사전 점검 (다음 세션용 메모)
+
+권장 경로: **edge만 라즈베리파이, backend·frontend는 PC**. edge `.env`의 `SERVER_BASE_URL=http://<PC IP>:8080`.
+
+| 사전 의존성 | 명령 |
+|---|---|
+| edge Python deps | `cd edge && pip install -r requirements.txt` |
+| frontend node deps | `cd frontend && npm install` |
+| backend 8080 점유 정리 | `pkill -f spring-boot && lsof -i :8080` (WSL 안) |
+
+PC만으로 합성 검증 필요 시: `create_dummy_packet()`에 일회성 디버그 패치를 끼워 넣어 `ALIGN_TOLERANCE_EXCEEDED` synthetic defect를 흘려보낼 수 있음 — 단, 정합 잔차 계산 흐름은 그대로 검증 못 함.
+
+### 9.6 잔존 후속 후보
+
+§7에서 명시된 4건은 모두 PFF02–PFF06으로 처리되었음. 신규로 식별된 후속 후보는 없음. 유일한 미완료는 §9.4의 런타임 스모크 테스트(라즈베리파이 의존)와 frontend tsc 검증.
+

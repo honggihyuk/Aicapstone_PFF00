@@ -85,12 +85,12 @@ public class InspectionLog {
     private Float fiducial2Confidence;
 
     /**
-     * 기판 정렬 오차 각도 (도 단위, °)
+     * 기판 정렬 오차 각도 (도 단위, °, 64-bit double)
      * 두 피듀셜 마크를 연결한 선의 수평 기준 편차
      * 허용 오차 초과 시 FAIL 판정
      */
     @Column(name = "angle_error_deg")
-    private Float angleErrorDeg;
+    private Double angleErrorDeg;
 
     // ── 추론 성능 지표 ────────────────────────────────────────────────────────
 

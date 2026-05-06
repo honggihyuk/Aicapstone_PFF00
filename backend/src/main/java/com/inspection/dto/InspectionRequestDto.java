@@ -55,8 +55,8 @@ public class InspectionRequestDto {
     private Float fiducial1Confidence;
     private Float fiducial2Confidence;
 
-    /** 정렬 오차 각도 (°) */
-    private Float angleErrorDeg;
+    /** 정렬 오차 각도 (°, 64-bit double) */
+    private Double angleErrorDeg;
 
     /** YOLO 추론 시간 (ms) */
     @Min(value = 0, message = "추론 시간은 0 이상이어야 합니다.")

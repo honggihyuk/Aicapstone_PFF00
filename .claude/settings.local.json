@@ -27,7 +27,14 @@
       "Read(//c/Program Files/**)",
       "PowerShell(Write-Output \"JAVA_HOME=$env:JAVA_HOME\"; Write-Output \\(\"JavaDirExists=\" + \\(Test-Path 'C:\\\\Program Files\\\\Java'\\)\\))",
       "Bash(cmd.exe *)",
-      "Bash(python -m py_compile \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/models/schemas.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/yolo_detector.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/alignment.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/config/settings.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/main.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_position.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_models.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/api/sender.py\")"
+      "Bash(python -m py_compile \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/models/schemas.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/yolo_detector.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/inference/alignment.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/config/settings.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/main.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_position.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/tools/eval_fiducial_models.py\" \"C:/GitHub_Test_A/GitHub/Aicapstone_PFF00/edge/api/sender.py\")",
+      "Bash(where mvn *)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(python -m py_compile edge/config/settings.py edge/main.py; if \\($LASTEXITCODE -eq 0\\) { \"py_compile OK\" } else { \"py_compile FAILED\" })",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "PowerShell(python -m py_compile edge/tools/eval_fiducial_models.py; if \\($LASTEXITCODE -eq 0\\) { \"py_compile OK\" } else { \"py_compile FAILED\" })",
+      "Bash(git commit *)"
     ]
   }
 }

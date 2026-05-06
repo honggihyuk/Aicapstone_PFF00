@@ -77,7 +77,13 @@ def fiducial_detect_success_rate(model: YOLO, images: list[Path], conf: float) -
     return success / total if total else 0.0
 
 
-def evaluate_model(model_path: Path, data_yaml: Path, images: list[Path], conf: float) -> dict[str, Any]:
+def evaluate_model(
+    model_path: Path,
+    data_yaml: Path,
+    images: list[Path],
+    conf: float,
+    decimals: int = 4,
+) -> dict[str, Any]:
     model = YOLO(str(model_path))
 
     # Standard validation metrics (mAP/precision/recall)
@@ -86,27 +92,30 @@ def evaluate_model(model_path: Path, data_yaml: Path, images: list[Path], conf: 
     map5095 = safe_metric(metrics.box.map)
     precision = safe_metric(metrics.box.mp)
     recall = safe_metric(metrics.box.mr)
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) > 0 else 0.0
 
     # Operational metric for this project (>=2 fiducials detected)
     detect_rate = fiducial_detect_success_rate(model, images, conf)
 
     return {
         "model": model_path.name,
-        "map50": round(map50, 4),
-        "map50_95": round(map5095, 4),
-        "precision": round(precision, 4),
-        "recall": round(recall, 4),
-        "fiducial_detect_success_rate": round(detect_rate, 4),
+        "map50": round(map50, decimals),
+        "map50_95": round(map5095, decimals),
+        "precision": round(precision, decimals),
+        "recall": round(recall, decimals),
+        "f1": round(f1, decimals),
+        "fiducial_detect_success_rate": round(detect_rate, decimals),
     }
 
 
-def print_table(rows: list[dict[str, Any]]) -> None:
+def print_table(rows: list[dict[str, Any]], decimals: int = 4) -> None:
     headers = [
         "rank",
         "model",
         "fiducial_detect_success_rate",
         "map50",
         "recall",
+        "f1",
         "precision",
         "map50_95",
     ]
@@ -114,8 +123,9 @@ def print_table(rows: list[dict[str, Any]]) -> None:
     print("-" * 100)
     for i, r in enumerate(rows, start=1):
         print(
-            f"{i} | {r['model']} | {r['fiducial_detect_success_rate']:.4f} | "
-            f"{r['map50']:.4f} | {r['recall']:.4f} | {r['precision']:.4f} | {r['map50_95']:.4f}"
+            f"{i} | {r['model']} | {r['fiducial_detect_success_rate']:.{decimals}f} | "
+            f"{r['map50']:.{decimals}f} | {r['recall']:.{decimals}f} | {r['f1']:.{decimals}f} | "
+            f"{r['precision']:.{decimals}f} | {r['map50_95']:.{decimals}f}"
         )
 
 
@@ -127,6 +137,7 @@ def write_csv(rows: list[dict[str, Any]], out_csv: Path) -> None:
         "fiducial_detect_success_rate",
         "map50",
         "recall",
+        "f1",
         "precision",
         "map50_95",
     ]
@@ -149,6 +160,12 @@ def main() -> None:
         help="Image directory for operational success-rate metric (default: val path from data.yaml)",
     )
     parser.add_argument("--conf", type=float, default=0.25, help="Confidence threshold")
+    parser.add_argument(
+        "--decimals",
+        type=int,
+        default=4,
+        help="Decimal places for rounded metrics (default: 4)",
+    )
     parser.add_argument(
         "--out-csv",
         default="edge/tools/fiducial_eval_report.csv",
@@ -176,7 +193,7 @@ def main() -> None:
     results = []
     for m in model_files:
         print(f"[eval] {m.name}")
-        results.append(evaluate_model(m, data_yaml, images, conf=args.conf))
+        results.append(evaluate_model(m, data_yaml, images, conf=args.conf, decimals=args.decimals))
 
     # Rank priority: operational detect success > map50 > recall
     results.sort(
@@ -185,7 +202,7 @@ def main() -> None:
     )
 
     print("\n=== Fiducial Model Ranking ===")
-    print_table(results)
+    print_table(results, decimals=args.decimals)
     write_csv(results, out_csv)
     print(f"\nCSV report saved: {out_csv}")
 

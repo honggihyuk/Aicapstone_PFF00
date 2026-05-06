@@ -259,8 +259,10 @@ export default function DefectViewer({ inspectionId, onClose }: DefectViewerProp
   const showSideBySide = Boolean(rawSrc && deskewSrc)
   const f12DistancePx = log != null ? fiducialDistancePx(log) : null
   const defects = log?.defects ?? []
-  const overlayDefects = defects.filter((d) => !d.defectType.startsWith('MISSING:'))
-  const missingReasons = defects.filter((d) => d.defectType.startsWith('MISSING:'))
+  const isReasonOnly = (t: string) =>
+    t.startsWith('MISSING:') || t.startsWith('ALIGN_TOLERANCE_EXCEEDED:')
+  const overlayDefects = defects.filter((d) => !isReasonOnly(d.defectType))
+  const missingReasons = defects.filter((d) => isReasonOnly(d.defectType))
 
   /* 오버레이는 보정 후 이미지 기준 */
   const imgRef = useRef<HTMLImageElement>(null)

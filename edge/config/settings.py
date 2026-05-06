@@ -120,6 +120,9 @@ class Settings(BaseSettings):
     FIDUCIAL_POSITION_TOLERANCE_PX: float = Field(default=1.0, ge=0.0)
     # 위치 좌표를 로그·페이로드에 표시할 때 자릿수 (sub-pixel 정밀도).
     FIDUCIAL_POSITION_DECIMALS: int = Field(default=3, ge=0, le=6)
+    # True: 위 허용오차 초과 시 검사 결과를 FAIL로 격상 (synthetic defect로 사유 가시화).
+    # False(기본): 경고 로깅만, 판정은 결함 탐지 결과로만 결정 — 하위 호환.
+    ALIGN_TOLERANCE_FAIL_ENABLED: bool = Field(default=False)
 
     @field_validator("YOLO_FIDUCIAL_CONFIDENCE_THRESHOLD", "YOLO_DEFECT_CONFIDENCE_THRESHOLD", mode="before")
     @classmethod

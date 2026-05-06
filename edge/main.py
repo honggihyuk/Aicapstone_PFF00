@@ -435,6 +435,7 @@ def _run_production_vision_pipeline(
         frame = aligned_frame
 
         # 정합 후 피듀셜 위치 잔차(residual) 검사 — sub-pixel
+        align_tolerance_exceeded_payloads: list[DefectPayload] = []
         if alignment.fiducial1 and alignment.fiducial2:
             res1_dx = alignment.fiducial1.center_xf_or_bbox() - settings.ALIGN_REF_FIDUCIAL1_X
             res1_dy = alignment.fiducial1.center_yf_or_bbox() - settings.ALIGN_REF_FIDUCIAL1_Y
@@ -453,6 +454,17 @@ def _run_production_vision_pipeline(
                     "[정렬] 위치 허용오차 초과: F1=%.*fpx, F2=%.*fpx > %.*fpx",
                     dec, res1, dec, res2, dec, tol,
                 )
+                if settings.ALIGN_TOLERANCE_FAIL_ENABLED:
+                    align_tolerance_exceeded_payloads.append(
+                        DefectPayload(
+                            defect_type=f"ALIGN_TOLERANCE_EXCEEDED:F1={res1:.{dec}f},F2={res2:.{dec}f},tol={tol:.{dec}f}",
+                            confidence=1.0,
+                            bbox_x=0,
+                            bbox_y=0,
+                            bbox_width=1,
+                            bbox_height=1,
+                        )
+                    )
 
         orig_p = Path(image_path)
         aligned_path = str(orig_p.parent / f"{orig_p.stem}_aligned{orig_p.suffix}")
@@ -551,7 +563,9 @@ def _run_production_vision_pipeline(
         f1c, f2c = _fiducial_confidences(alignment)
         if missing_payloads:
             final_result = InspectionResult.FAIL
-        all_defects = defect_payloads + missing_payloads
+        if align_tolerance_exceeded_payloads:
+            final_result = InspectionResult.FAIL
+        all_defects = defect_payloads + missing_payloads + align_tolerance_exceeded_payloads
         packet = _build_packet(
             result=final_result,
             f1x=f1x, f1y=f1y, f2x=f2x, f2y=f2y,
